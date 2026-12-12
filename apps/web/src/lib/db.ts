@@ -13,7 +13,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export interface Tasks {
+export interface Task {
   id: string;
   name: string;
   description: string;
@@ -35,7 +35,7 @@ export interface TaskComment {
 
 export const db = new Dexie("devboard") as Dexie & {
   projects: EntityTable<Project, "id">;
-  tasks: EntityTable<Tasks, "id">;
+  tasks: EntityTable<Task, "id">;
   comments: EntityTable<TaskComment, "id">;
 };
 

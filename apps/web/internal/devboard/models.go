@@ -1,7 +1,11 @@
+// Package devboard holds the Dev Board record types and the rules that create
+// and update them. The browser stores the records in IndexedDB. Go keeps no
+// copy, so every update request carries the full record.
 package devboard
 
 import "time"
 
+// ProjectStatus is the state of a project.
 type ProjectStatus string
 
 const (
@@ -10,6 +14,52 @@ const (
 	ProjectCompleted ProjectStatus = "COMPLETED"
 )
 
+// Valid reports whether s is a defined project status.
+func (s ProjectStatus) Valid() bool {
+	switch s {
+	case ProjectActive, ProjectOnHold, ProjectCompleted:
+		return true
+	}
+	return false
+}
+
+// TaskStatus is the state of a task.
+type TaskStatus string
+
+const (
+	TaskTodo       TaskStatus = "TODO"
+	TaskInProgress TaskStatus = "IN_PROGRESS"
+	TaskDone       TaskStatus = "DONE"
+)
+
+// Valid reports whether s is a defined task status.
+func (s TaskStatus) Valid() bool {
+	switch s {
+	case TaskTodo, TaskInProgress, TaskDone:
+		return true
+	}
+	return false
+}
+
+// TaskPriority is the priority of a task.
+type TaskPriority string
+
+const (
+	PriorityLow    TaskPriority = "LOW"
+	PriorityMedium TaskPriority = "MEDIUM"
+	PriorityHigh   TaskPriority = "HIGH"
+)
+
+// Valid reports whether p is a defined task priority.
+func (p TaskPriority) Valid() bool {
+	switch p {
+	case PriorityLow, PriorityMedium, PriorityHigh:
+		return true
+	}
+	return false
+}
+
+// Project is a project record as stored in the IndexedDB projects table.
 type Project struct {
 	ID          string        `json:"id"`
 	Name        string        `json:"name"`
@@ -19,22 +69,7 @@ type Project struct {
 	UpdatedAt   time.Time     `json:"updatedAt"`
 }
 
-type TaskStatus string
-
-const (
-	TaskTodo       TaskStatus = "TODO"
-	TaskInProgress TaskStatus = "IN_PROGRESS"
-	TaskDone       TaskStatus = "DONE"
-)
-
-type TaskPriority string
-
-const (
-	PriorityLow    TaskPriority = "LOW"
-	PriorityMedium TaskPriority = "MEDIUM"
-	PriorityHigh   TaskPriority = "HIGH"
-)
-
+// Task is a task record as stored in the IndexedDB tasks table.
 type Task struct {
 	ID          string       `json:"id"`
 	ProjectID   string       `json:"projectId"`
@@ -42,11 +77,13 @@ type Task struct {
 	Description string       `json:"description"`
 	Status      TaskStatus   `json:"status"`
 	Priority    TaskPriority `json:"priority"`
-	DueDate     string       `json:"dueDate,omitempty"` // "YYYY-MM-DD"
-	CreatedAt   time.Time    `json:"createdAt"`
-	UpdatedAt   time.Time    `json:"updatedAt"`
+	// DueDate is a calendar date in the format YYYY-MM-DD, or empty.
+	DueDate   string    `json:"dueDate,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// TaskComment is a comment record as stored in the IndexedDB comments table.
 type TaskComment struct {
 	ID        string    `json:"id"`
 	TaskID    string    `json:"taskId"`
@@ -55,13 +92,19 @@ type TaskComment struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// ProjectInput is the request body for POST /api/projects.
+// An empty Status defaults to ACTIVE.
 type ProjectInput struct {
 	Name        string        `json:"name"`
 	Description string        `json:"description"`
 	Status      ProjectStatus `json:"status"`
 }
 
+// TaskInput is the request body for POST /api/tasks.
+// An empty Status defaults to TaskTodo and an empty Priority defaults to
+// PriorityMedium.
 type TaskInput struct {
+	ProjectID   string       `json:"projectId"`
 	Name        string       `json:"name"`
 	Description string       `json:"description"`
 	Status      TaskStatus   `json:"status"`
@@ -69,10 +112,8 @@ type TaskInput struct {
 	DueDate     string       `json:"dueDate,omitempty"`
 }
 
+// CommentInput is the request body for POST /api/comments.
 type CommentInput struct {
-	Body string `json:"body"`
-}
-
-type ErrorResponse struct {
-	Error string `json:"error"`
+	TaskID string `json:"taskId"`
+	Body   string `json:"body"`
 }
