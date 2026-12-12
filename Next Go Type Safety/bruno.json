@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Next Go Type Safety",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}
