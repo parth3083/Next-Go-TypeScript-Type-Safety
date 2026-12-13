@@ -48,7 +48,7 @@ func CreateProject(in ProjectInput) (Project, error) {
 		UpdatedAt:   t,
 	}
 	if p.Status == "" {
-		p.Status = ProjectActive
+		p.Status = ProjectStatusActive
 	}
 	if err := checkProject(p); err != nil {
 		return Project{}, err
@@ -86,10 +86,10 @@ func CreateTask(in TaskInput) (Task, error) {
 		UpdatedAt:   t,
 	}
 	if task.Status == "" {
-		task.Status = TaskTodo
+		task.Status = TaskStatusTodo
 	}
 	if task.Priority == "" {
-		task.Priority = PriorityMedium
+		task.Priority = TaskPriorityMedium
 	}
 	if err := checkTask(task); err != nil {
 		return Task{}, err

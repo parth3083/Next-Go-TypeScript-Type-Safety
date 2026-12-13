@@ -9,15 +9,15 @@ import "time"
 type ProjectStatus string
 
 const (
-	ProjectActive    ProjectStatus = "ACTIVE"
-	ProjectOnHold    ProjectStatus = "ON_HOLD"
-	ProjectCompleted ProjectStatus = "COMPLETED"
+	ProjectStatusActive    ProjectStatus = "ACTIVE"
+	ProjectStatusOnHold    ProjectStatus = "ON_HOLD"
+	ProjectStatusCompleted ProjectStatus = "COMPLETED"
 )
 
 // Valid reports whether s is a defined project status.
 func (s ProjectStatus) Valid() bool {
 	switch s {
-	case ProjectActive, ProjectOnHold, ProjectCompleted:
+	case ProjectStatusActive, ProjectStatusOnHold, ProjectStatusCompleted:
 		return true
 	}
 	return false
@@ -27,15 +27,15 @@ func (s ProjectStatus) Valid() bool {
 type TaskStatus string
 
 const (
-	TaskTodo       TaskStatus = "TODO"
-	TaskInProgress TaskStatus = "IN_PROGRESS"
-	TaskDone       TaskStatus = "DONE"
+	TaskStatusTodo       TaskStatus = "TODO"
+	TaskStatusInProgress TaskStatus = "IN_PROGRESS"
+	TaskStatusDone       TaskStatus = "DONE"
 )
 
 // Valid reports whether s is a defined task status.
 func (s TaskStatus) Valid() bool {
 	switch s {
-	case TaskTodo, TaskInProgress, TaskDone:
+	case TaskStatusTodo, TaskStatusInProgress, TaskStatusDone:
 		return true
 	}
 	return false
@@ -45,15 +45,15 @@ func (s TaskStatus) Valid() bool {
 type TaskPriority string
 
 const (
-	PriorityLow    TaskPriority = "LOW"
-	PriorityMedium TaskPriority = "MEDIUM"
-	PriorityHigh   TaskPriority = "HIGH"
+	TaskPriorityLow    TaskPriority = "LOW"
+	TaskPriorityMedium TaskPriority = "MEDIUM"
+	TaskPriorityHigh   TaskPriority = "HIGH"
 )
 
 // Valid reports whether p is a defined task priority.
 func (p TaskPriority) Valid() bool {
 	switch p {
-	case PriorityLow, PriorityMedium, PriorityHigh:
+	case TaskPriorityLow, TaskPriorityMedium, TaskPriorityHigh:
 		return true
 	}
 	return false
@@ -101,8 +101,8 @@ type ProjectInput struct {
 }
 
 // TaskInput is the request body for POST /api/tasks.
-// An empty Status defaults to TaskTodo and an empty Priority defaults to
-// PriorityMedium.
+// An empty Status defaults to TaskStatusTodo and an empty Priority defaults to
+// TaskPriorityMedium.
 type TaskInput struct {
 	ProjectID   string       `json:"projectId"`
 	Name        string       `json:"name"`

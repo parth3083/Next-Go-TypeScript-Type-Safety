@@ -27,8 +27,8 @@ func TestCreateProject(t *testing.T) {
 	if p.Name != "Portfolio site" {
 		t.Errorf("name = %q, want it trimmed", p.Name)
 	}
-	if p.Status != ProjectActive {
-		t.Errorf("status = %q, want the default %q", p.Status, ProjectActive)
+	if p.Status != ProjectStatusActive {
+		t.Errorf("status = %q, want the default %q", p.Status, ProjectStatusActive)
 	}
 	if len(p.ID) != 26 {
 		t.Errorf("id = %q, want 26 characters", p.ID)
@@ -62,7 +62,7 @@ func TestCreateProjectErrors(t *testing.T) {
 
 func TestUpdateProject(t *testing.T) {
 	created := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
-	saved := Project{ID: "abc", Name: "Old", Status: ProjectActive, CreatedAt: created, UpdatedAt: created}
+	saved := Project{ID: "abc", Name: "Old", Status: ProjectStatusActive, CreatedAt: created, UpdatedAt: created}
 
 	saved.Name = "New"
 	p, err := UpdateProject(saved)
@@ -92,7 +92,7 @@ func TestCreateTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if task.Status != TaskTodo || task.Priority != PriorityMedium {
+	if task.Status != TaskStatusTodo || task.Priority != TaskPriorityMedium {
 		t.Errorf("status = %q, priority = %q, want the defaults", task.Status, task.Priority)
 	}
 	if task.ProjectID != "p1" {
@@ -126,15 +126,15 @@ func TestCreateTaskErrors(t *testing.T) {
 
 func TestUpdateTask(t *testing.T) {
 	created := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
-	saved := Task{ID: "t1", ProjectID: "p1", Name: "Write README", Status: TaskTodo,
-		Priority: PriorityLow, CreatedAt: created, UpdatedAt: created}
+	saved := Task{ID: "t1", ProjectID: "p1", Name: "Write README", Status: TaskStatusTodo,
+		Priority: TaskPriorityLow, CreatedAt: created, UpdatedAt: created}
 
-	saved.Status = TaskDone
+	saved.Status = TaskStatusDone
 	task, err := UpdateTask(saved)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if task.Status != TaskDone || !task.UpdatedAt.After(created) {
+	if task.Status != TaskStatusDone || !task.UpdatedAt.After(created) {
 		t.Errorf("status = %q, updatedAt = %v, want DONE and a new time", task.Status, task.UpdatedAt)
 	}
 

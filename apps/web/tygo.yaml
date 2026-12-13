@@ -1,0 +1,8 @@
+packages:
+  - path: "example.com/web/internal/devboard"
+    output_path: "src/lib/api/types.gen.ts"
+    enum_style: "union"
+    include_files:
+      - "models.go"
+    type_mappings:
+      time.Time: "string"
