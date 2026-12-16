@@ -1,0 +1,22 @@
+meta {
+  name: Create comment
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/comments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "taskId": "{{taskId}}",
+    "body": "Started the README draft"
+  }
+}
+
+settings {
+  encodeUrl: true
+}

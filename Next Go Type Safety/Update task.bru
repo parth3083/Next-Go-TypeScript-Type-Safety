@@ -1,0 +1,29 @@
+meta {
+  name: Update task
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/tasks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{taskId}}",
+    "projectId": "{{projectId}}",
+    "name": "Write README",
+    "description": "Cover setup and the type workflow",
+    "status": "DONE",
+    "priority": "MEDIUM",
+    "dueDate": "2027-01-15",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "updatedAt": "2026-12-17T10:00:00Z"
+  }
+}
+
+settings {
+  encodeUrl: true
+}

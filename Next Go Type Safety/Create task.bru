@@ -1,0 +1,26 @@
+meta {
+  name: Create task
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/tasks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "projectId": "{{projectId}}",
+    "name": "Write README",
+    "description": "Cover setup and the type workflow",
+    "status": "TODO",
+    "priority": "HIGH",
+    "dueDate": "2027-01-15"
+  }
+}
+
+settings {
+  encodeUrl: true
+}

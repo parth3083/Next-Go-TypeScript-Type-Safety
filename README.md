@@ -2,24 +2,42 @@
 
 This repository connects a Go backend to a TypeScript frontend with generated types. The frontend is a Next.js 16.5 app. Its API routes are Go handlers written as `route.go` files, using the experimental `goRoutes` feature. The sample app, Dev Board, manages projects, tasks, and comments.
 
-## Repository layout
+## How types reach the UI
+
+The Go structs in `internal/devboard/models.go` are the source of every shared type. The generators turn them into TypeScript, so a Go change that breaks a UI field fails the TypeScript build.
+
+Each request sets its types in three places:
+
+- The Go struct, such as `Task`, defines the fields.
+- The route, such as `POST /api/tasks` in `src/app/api/tasks/route.go`, names the function that validates and builds the record.
+- The call site, such as `api("POST /api/tasks", input)`, reads its types from the route key.
 
 ```
-.
-├── apps/
-│   └── web/                 Next.js app and Go module (example.com/web)
-│       ├── internal/        Go packages used by the route handlers
-│       ├── src/app/api/     route.go handlers
-│       ├── src/lib/api/     Generated types and the typed API client
-│       └── tools/           Code generators
-├── packages/
-│   ├── eslint-config/       Shared ESLint configuration
-│   ├── typescript-config/   Shared TypeScript configuration
-│   └── ui/                  Shared UI package
-├── .vscode/tasks.json       VS Code task that watches the Go code
-├── turbo.json               Turborepo task definitions
-└── package.json             Workspace scripts
+models.go (Go structs) --tygo--> types.gen.ts (interfaces)
+                                      |
+                                      | imported by
+                                      v
+route.go (CreateTask) --genRoutes--> routes.gen.ts (route map)
+                                      |
+                                      v
+api("POST /api/tasks", input) --> Promise<Task>
 ```
+
+![The autocomplete for api() lists the route keys from routes.gen.ts](docs/images/editor-autocomplete.png)
+
+The autocomplete for `api()` lists the route keys from `src/lib/api/routes.gen.ts`. Picking a key sets the input and return types.
+
+### Example: renaming a field
+
+If the `Priority` field in `Task` is renamed to `Urgency`:
+
+1. The watcher runs tygo, and `types.gen.ts` no longer has `priority`.
+2. Each UI line that reads `task.priority` shows a type error.
+3. `bun run build` stops before `next build` starts.
+
+### What the types do not check
+
+TypeScript checks the code at build time only. `api()` parses the response with `res.json()`, which returns `any`, so the output type is the generator's promise about the response. Go checks the input at run time, and it returns status 400 with the name of the failing field.
 
 ## Prerequisites
 
