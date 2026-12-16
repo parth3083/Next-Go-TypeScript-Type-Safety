@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Satisfy } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { Sidebar } from "@/components/sidebar";
 import "./globals.css";
 import "./devboard.css";
 
-const satisfy = Satisfy({
+const satisfy = Google_Sans({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-satisfy",

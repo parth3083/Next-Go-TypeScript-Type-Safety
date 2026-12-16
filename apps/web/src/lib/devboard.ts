@@ -1,3 +1,4 @@
+import { api } from "./api/client";
 import {
   db,
   type Project,
@@ -47,33 +48,15 @@ export function progress(tasks: Task[], projectId: string) {
   };
 }
 
-// send calls a Go route and returns the record it built. It throws the
-// "error" message from the Go ErrorResponse on a non-2xx status.
-async function send<T>(
-  method: "POST" | "PUT",
-  path: string,
-  body: unknown,
-): Promise<T> {
-  const res = await fetch(`/api/${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok)
-    throw new Error(data.error ?? `Request failed with status ${res.status}`);
-  return data as T;
-}
-
 // Create and update go through Go for validation, then the result is saved in
 // IndexedDB. Deletes run only in the browser, because Go stores nothing.
 
 export async function createProject(input: ProjectInput) {
-  await db.projects.add(await send<Project>("POST", "projects", input));
+  await db.projects.add(await api("PUT /api/projects", input as Project));
 }
 
 export async function updateProject(project: Project) {
-  await db.projects.put(await send<Project>("PUT", "projects", project));
+  await db.projects.put(await api("PUT /api/projects", project));
 }
 
 export function deleteProject(id: string) {
@@ -93,11 +76,11 @@ export function deleteProject(id: string) {
 }
 
 export async function createTask(input: TaskInput) {
-  await db.tasks.add(await send<Task>("POST", "tasks", input));
+  await db.tasks.add(await api("POST /api/tasks", input));
 }
 
 export async function updateTask(task: Task) {
-  await db.tasks.put(await send<Task>("PUT", "tasks", task));
+  await db.tasks.put(await api("PUT /api/tasks", task));
 }
 
 export function deleteTask(id: string) {
@@ -108,11 +91,11 @@ export function deleteTask(id: string) {
 }
 
 export async function createComment(input: CommentInput) {
-  await db.comments.add(await send<TaskComment>("POST", "comments", input));
+  await db.comments.add(await api("POST /api/comments", input));
 }
 
 export async function updateComment(comment: TaskComment) {
-  await db.comments.put(await send<TaskComment>("PUT", "comments", comment));
+  await db.comments.put(await api("PUT /api/comments", comment));
 }
 
 export function deleteComment(id: string) {
