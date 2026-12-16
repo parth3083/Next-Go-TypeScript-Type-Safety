@@ -1,159 +1,122 @@
-# Turborepo starter
+# Next Go Type Safety
 
-This Turborepo starter is maintained by the Turborepo core team.
+This repository connects a Go backend to a TypeScript frontend with generated types. The frontend is a Next.js 16.5 app. Its API routes are Go handlers written as `route.go` files, using the experimental `goRoutes` feature. The sample app, Dev Board, manages projects, tasks, and comments.
 
-## Using this example
+## Repository layout
 
-Run the following command:
-
-```sh
-npx create-turbo@latest
+```
+.
+├── apps/
+│   └── web/                 Next.js app and Go module (example.com/web)
+│       ├── internal/        Go packages used by the route handlers
+│       ├── src/app/api/     route.go handlers
+│       ├── src/lib/api/     Generated types and the typed API client
+│       └── tools/           Code generators
+├── packages/
+│   ├── eslint-config/       Shared ESLint configuration
+│   ├── typescript-config/   Shared TypeScript configuration
+│   └── ui/                  Shared UI package
+├── .vscode/tasks.json       VS Code task that watches the Go code
+├── turbo.json               Turborepo task definitions
+└── package.json             Workspace scripts
 ```
 
-## What's inside?
+## Prerequisites
 
-This Turborepo includes the following packages/apps:
+- Node.js 24 or newer
+- Bun 1.3.9
+- Go 1.27.5 or newer, on `PATH`
+- tygo v0.2.21, on `PATH`:
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+go install github.com/gzuidhof/tygo@v0.2.21
 ```
 
-Without global `turbo`, use your package manager:
+## Getting started
 
-```sh
-cd my-turborepo
-npx turbo build
-bun exec turbo build
-bun exec turbo build
+Install the dependencies from the repository root:
+
+```bash
+bun install
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+Generate the types, then start the development server:
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+```bash
+cd apps/web
+bun run prebuild
+bun run dev
 ```
 
-Without global `turbo`:
+Open http://localhost:3000 in a browser.
 
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
+## Type generation
+
+Two generators read the Go code and write TypeScript files. Both run from `apps/web`.
+
+| Generator | Reads                         | Writes                      | Config             |
+| --------- | ----------------------------- | --------------------------- | ------------------ |
+| tygo      | `internal/devboard/models.go` | `src/lib/api/types.gen.ts`  | `tygo.yaml`        |
+| genRoutes | `src/app/**/route.go`         | `src/lib/api/routes.gen.ts` | `tools/genRoutes/` |
+
+- `bun run prebuild` runs both generators once. `bun run build` runs `prebuild` before `next build`.
+- `go run ./tools/genTypes` watches `internal/devboard` and `src/app`. After a save, it waits 300 ms without changes, then runs both generators.
+- VS Code runs the task "tygo: watch Go structs" when the folder opens. The first time, VS Code asks whether to allow automatic tasks. Choose Allow, or set `task.allowAutomaticTasks` to `on`.
+
+### Typed API client
+
+`src/lib/api/client.ts` exports `api()`. The route key selects the input and output types from `routes.gen.ts`:
+
+```ts
+import { api } from "@/lib/api/client";
+
+const project = await api("POST /api/projects", {
+  name: "Website",
+  description: "Marketing site",
+  status: "ACTIVE",
+});
+// project has the type Project
 ```
 
-### Develop
+A misspelled status, a missing field, or a route that does not exist fails the type check.
 
-To develop all apps and packages, run the following command:
+## API routes
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+| Method | Route               | Input          | Returns       | Status |
+| ------ | ------------------- | -------------- | ------------- | ------ |
+| GET    | `/api/health-check` | none           | Health status | 200    |
+| POST   | `/api/projects`     | `ProjectInput` | `Project`     | 201    |
+| PUT    | `/api/projects`     | `Project`      | `Project`     | 200    |
+| POST   | `/api/tasks`        | `TaskInput`    | `Task`        | 201    |
+| PUT    | `/api/tasks`        | `Task`         | `Task`        | 200    |
+| POST   | `/api/comments`     | `CommentInput` | `TaskComment` | 201    |
+| PUT    | `/api/comments`     | `TaskComment`  | `TaskComment` | 200    |
 
-```sh
-cd my-turborepo
-turbo dev
+Error responses use the JSON body `{ "error": "...", "field": "..." }`. `field` is present when validation fails on one field. The status codes are:
+
+- 400 for invalid JSON or a validation failure
+- 415 when `Content-Type` is not `application/json`
+- 413 when the body is larger than 1 MB
+- 500 for any other server error
+
+## Data flow
+
+1. The browser stores every record in IndexedDB through Dexie. See `src/lib/db.ts`.
+2. Create and update requests go to Go. Go validates the input, assigns the ID and timestamps, and returns the record.
+3. The browser saves the returned record to IndexedDB.
+4. Reads, filters, search, and deletes run only in the browser. Go has no database.
+
+## Tests
+
+Run the Go tests from `apps/web`:
+
+```bash
+go test ./internal/...
 ```
 
-Without global `turbo`, use your package manager:
+## Known limits
 
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- `route.go` support is experimental. It requires `experimental.goRoutes` and Turbopack.
+- `genRoutes` skips a handler that does not call `httpjson.Handle`, and logs the skip. The `GET /api/health-check` handler is skipped for this reason.
+- tygo generates only `internal/devboard`. A route input or output type must be defined there, or `genRoutes` stops with an error.
+- Route folders have no dynamic segments such as `[id]`. Record IDs go in the request body, because gopls cannot load packages whose paths contain brackets.
