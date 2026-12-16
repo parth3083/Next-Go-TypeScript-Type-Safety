@@ -9,12 +9,20 @@ import (
 	"time"
 )
 
+const (
+	pollEvery = 250 * time.Millisecond
+	quietFor  = 300 * time.Millisecond 
+)
+
 func runTygo() {
+	start := time.Now()
 	cmd := exec.Command("tygo", "generate")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		log.Println("tygo:", err) // a syntax error is logged, the watcher keeps running
+		return
 	}
+	log.Printf("types generated in %s", time.Since(start).Round(time.Millisecond))
 }
 
 func main() {
@@ -46,17 +54,26 @@ func snapshot(dir string) string {
 	return b.String()
 }
 
-// watch dir
-// checks for the dir every 250 milliseconds and calls onChange once per save
+// watchDir reads dir every pollEvery. After a change it waits until no file
+// has changed for quietFor, then calls onChange once. This is the debounce:
+// saves less than quietFor apart produce one tygo run.
 func watchDir(dir string, onChange func()) {
 	last := snapshot(dir)
 	for {
-		time.Sleep(250 * time.Millisecond)
-		if snapshot(dir) == last {
+		time.Sleep(pollEvery)
+		cur := snapshot(dir)
+		if cur == last {
 			continue
 		}
-		time.Sleep(150 * time.Millisecond)
-		last = snapshot(dir)
+		for {
+			time.Sleep(quietFor)
+			next := snapshot(dir)
+			if next == cur {
+				break // no change for quietFor, the burst of saves is over
+			}
+			cur = next // another save arrived, wait again
+		}
+		last = cur
 		onChange()
 	}
 }

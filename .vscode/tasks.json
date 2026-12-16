@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "tygo: watch Go structs",
+      "detail": "Regenerates apps/web/src/lib/api/types.gen.ts when a .go file in apps/web/internal/devboard changes",
+      "type": "process",
+      "command": "go",
+      "args": ["run", "./tools/genTypes"],
+      "options": {
+        "cwd": "${workspaceFolder}/apps/web"
+      },
+      "isBackground": true,
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}
